@@ -20,6 +20,8 @@ A release is made by GitHub Actions from a tag. The file that users download is 
 
 The "Releases → latest" link of the README always points to the newest release. Releases are not marked as pre-releases on purpose: GitHub's "latest" ignores pre-releases.
 
+6. After the release is published, the last job of the workflow (`catalog`) runs `scripts/update-catalog.sh` and commits the new version, file URL, date and SHA-256 to `payloads.json` on the default branch (commit `chore: payloads.json for <version>` by github-actions; Build and Tests ignore this file). `payloads.json` is the custom repository for Payload Manager: `https://raw.githubusercontent.com/<owner>/Transmission-PS5/main/payloads.json`. Nothing to do by hand.
+
 **If the release fails** (a test failed, a typo in the tag): fix the problem on `main`, delete the tag (`git push origin :refs/tags/0.1` and `git tag -d 0.1`), delete the
 half-made release on the Releases page if it exists, and tag again. Run the **Tests** workflow by hand ("Run workflow", "full") at any time to check the whole set without a release.
 
