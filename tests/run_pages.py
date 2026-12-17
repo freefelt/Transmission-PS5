@@ -75,7 +75,7 @@ def seg_g():   # the Transmission web client (port 9091) in Russian and English:
     sh("rm -rf /user/app /tmp/ps5_usb1 /tmp/ps5tm_icon_*; mkdir -p /user/app")
     sh("for d in /mnt/ext1 /mnt/usb2; do umount $d 2>/dev/null; rm -rf $d; mkdir -p $d; mount -t tmpfs -o size=64m tmpfs $d; done; mkdir -p /mnt/usb2/torrents /mnt/ext1/torrents")
     loader = stack_up()
-    node("ui_web_lang_test.js"); node("ui_inspector_test.js"); node("ui_motion_test.js"); kill_all(); loader.close(); sh("umount /mnt/ext1 2>/dev/null; umount /mnt/usb2 2>/dev/null; rm -rf /mnt/ext1 /mnt/usb2")
+    node("ui_web_lang_test.js"); node("ui_inspector_test.js"); node("ui_peer_flags_test.js"); node("ui_motion_test.js"); kill_all(); loader.close(); sh("umount /mnt/ext1 2>/dev/null; umount /mnt/usb2 2>/dev/null; rm -rf /mnt/ext1 /mnt/usb2")
     harness.TEST_LANG = "ru"; harness.TEST_MSG = "mixed"
 for name, fn in (("settings", seg_a), ("daemon-card", seg_b), ("sleep", seg_c), ("webui", seg_d), ("effects", seg_e), ("language", seg_f), ("webui-language", seg_g)):
     if name in SEG:
