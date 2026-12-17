@@ -50,6 +50,13 @@ The Transmission web interface that the daemon serves is Transmission's own (GPL
 
 The icon sets were taken through [Iconify](https://iconify.design).
 
+The country of a peer (the flag in the inspector, `patches/web-client/geo/ps5-geo.bin`) comes from the public "delegated-extended"
+statistics of the five Regional Internet Registries ([AFRINIC](https://ftp.afrinic.net/pub/stats/afrinic/),
+[APNIC](https://ftp.apnic.net/stats/apnic/), [ARIN](https://ftp.arin.net/pub/stats/arin/), [LACNIC](https://ftp.lacnic.net/pub/stats/lacnic/),
+[RIPE NCC](https://ftp.ripe.net/pub/stats/ripencc/)), converted by `tools/build-geo-db.js` (date of the data: 2026-12-16). These files are
+published for free and without a key; they hold factual registration data (the country a block is registered to, not the location of a
+user). The flags themselves are the emoji of the browser; no images are shipped.
+
 The icon of the application (the Transmission icon on the "Media" tab and the favicons) is the original Transmission icon
 by [Zabriskije](https://github.com/Zabriskije) ([discussion](https://github.com/transmission/transmission/discussions/5479)),
 used with attribution; the terms of that artwork are its author's.

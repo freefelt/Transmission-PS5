@@ -84,6 +84,11 @@ spit("$dst/ps5-picker.js", slurp("$page/ps5-picker.js"));
 spit("$dst/ps5-picker.css", slurp("$page/ps5-picker.css"));
 spit("$dst/ps5-files.js", slurp("$wcdir/js/ps5-files.js"));
 
+# --- the country flag in front of the peer address (inspector, "Peers"): ps5-geo.js + the local table ps5-geo.bin
+#     (tools/build-geo-db.js, RIR statistics; loaded by the page only when a peer is shown, nothing is asked on the network) ---
+spit("$dst/ps5-geo.js", slurp("$wcdir/js/ps5-geo.js"));
+spit("$dst/ps5-geo.bin", slurp("$wcdir/geo/ps5-geo.bin"));
+
 # --- index.html: include the polyfills before the application ---
 # --- interface translation: the ps5-lang.js dictionary (the manager writes it for the selected language) and the ps5-i18n.js translator ---
 spit("$dst/ps5-lang.js", "window.PS5_I18N=null;\n");   # empty stub: the manager replaces it at start and on a language change
@@ -98,6 +103,8 @@ my $n_ico = ($appjs =~ s/n\.dataset\.iconMultifile=e\.getFileCount\(\)>1\?"true"
 ($n_fld == 1 && $n_ico == 1) or die "web_patch: no torrent field list or folder icon in transmission-app.js (fields: $n_fld, icon: $n_ico)\n";
 my $n_row1 = ($appjs =~ s/render\(e,t,r\)\{let o=t\.isStopped\(\);r\.classList\.toggle\("paused",o\);/render(e,t,r){ps5Row(t,r);let o=t.isStopped();r.classList.toggle("paused",o);/);
 my $n_row2 = ($appjs =~ s/render\(e,t,r\)\{r\.classList\.toggle\("paused",t\.isStopped\(\)\);let\{labels:o,name:s/render(e,t,r){ps5Row(t,r);r.classList.toggle("paused",t.isStopped());let{labels:o,name:s/);
+my $n_peer = ($appjs =~ s/\(a,c\)=>\{b\(c,a\.address\),c\.setAttribute\("title",a\.address\)\}/(a,c)=>{b(c,a.address),window.ps5PeerFlag&&ps5PeerFlag(c,a.address),c.setAttribute("title",a.address)}/g);
+$n_peer == 1 or die "web_patch: no peer address cell in transmission-app.js ($n_peer)\n";
 ($n_row1 == 1 && $n_row2 == 1) or die "web_patch: no list row render in transmission-app.js (normal: $n_row1, compact: $n_row2)\n";
 ($n_down == 1 && $n_seed == 1 && $n_dir == 1) or die "web_patch: no speed lines in transmission-app.js (download: $n_down, seed: $n_seed)\n";
 # --- the ".torrent" filter of the file picker: the 4.1.4 archive ships a PREBUILT transmission-app.js that is OLDER than its own web/src ---
@@ -425,7 +432,7 @@ $html =~ s{(<script\b[^>]*\bsrc="(?:\./)?transmission-app\.js")}{<script src="ps
 $html =~ s{[ \t]*<link href="\./images/favicon\.ico"[^>]*/>\n}{} or die "index.html has no favicon.ico\n";
 $html =~ s{<link href="\./images/favicon\.svg"[^>]*/>}{<link href="./images/favicon.png" rel="icon" type="image/png" sizes="64x64" />} or die "index.html has no favicon.svg\n";
 $html =~ s{(<script type="text/javascript" src="\./transmission-app\.js"></script>)}{$1\n    <script src="ps5-config.js"></script>\n    <script src="ps5-panel.js"></script>} or die "index.html does not include the panel application\n";
-$html =~ s{(<script src="ps5-panel\.js"></script>)}{<script src="ps5-picker.js"></script>\n    <script src="ps5-files.js"></script>\n    $1} or die "index.html does not include the panel script\n";
+$html =~ s{(<script src="ps5-panel\.js"></script>)}{<script src="ps5-picker.js"></script>\n    <script src="ps5-files.js"></script>\n    <script src="ps5-geo.js"></script>\n    $1} or die "index.html does not include the panel script\n";
 $html =~ s{(<link href="\./transmission-app\.css" rel="stylesheet" />)}{$1\n    <link href="./ps5-theme.css" rel="stylesheet" />\n    <link href="./ps5-icons.css" rel="stylesheet" />} or die "index.html does not include the css\n";
 $html =~ s{(<link href="\./ps5-icons\.css" rel="stylesheet" />)}{$1\n    <link href="./ps5-picker.css" rel="stylesheet" />} or die "index.html does not include the icons css\n";
 # 3) index.html: texts and attributes get data-i18n (ps5-i18n.js translates them when the page loads)
