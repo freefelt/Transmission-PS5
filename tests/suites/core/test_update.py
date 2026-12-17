@@ -13,8 +13,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "lib"))
 import harness
 from harness import api, wait, kill_all, fresh, start_manager
 
-OLD = b"\x7fELF" + b"old Transmission 0.4 " + b"x" * 200
-NEW = b"\x7fELF" + b"new Transmission 0.5 " + b"y" * 200
+# The versions follow VERSION: the running build is CUR, the fake latest release is the next minor version.
+CUR = open(os.path.join(os.path.dirname(__file__), "..", "..", "..", "VERSION")).read().strip()
+NEW_VER = "%s.%d" % (CUR.split(".")[0], int(CUR.split(".")[1]) + 1)
+
+OLD = b"\x7fELF" + b"old Transmission %s " % CUR.encode() + b"x" * 200
+NEW = b"\x7fELF" + b"new Transmission %s " % NEW_VER.encode() + b"y" * 200
 OLD_SHA = hashlib.sha256(OLD).hexdigest()
 NEW_SHA = hashlib.sha256(NEW).hexdigest()
 
@@ -22,7 +26,7 @@ NEW_SHA = hashlib.sha256(NEW).hexdigest()
 class Catalog(BaseHTTPRequestHandler):
     history = []
     bad_sha = False        # the .sha256 of 0.5 does not belong to the file that is served
-    latest = "0.5"
+    latest = NEW_VER
     hits = {}
     drop = {}              # path -> how many of the next requests get no answer at all (the connection is closed)
     latest_status = 200    # the status of /latest (500: an answer that is final)
@@ -43,13 +47,13 @@ class Catalog(BaseHTTPRequestHandler):
             body = json.dumps({"tag_name": Catalog.latest, "html_url": "http://example.invalid/releases/tag/" + Catalog.latest}).encode()
         elif path == "/history":
             body = json.dumps({"history": self.history}).encode()
-        elif path == "/download/0.4/Transmission-0.4.elf.sha256":
-            body = ("%s  Transmission-0.4.elf\n" % OLD_SHA).encode()
-        elif path == "/download/0.5/Transmission-0.5.elf.sha256":
-            body = ("%s  Transmission-0.5.elf\n" % ("0" * 64 if Catalog.bad_sha else NEW_SHA)).encode()
-        elif path == "/download/0.5/Transmission-0.5.elf":
+        elif path == "/download/%s/Transmission-%s.elf.sha256" % (CUR, CUR):
+            body = ("%s  Transmission-%s.elf\n" % (OLD_SHA, CUR)).encode()
+        elif path == "/download/%s/Transmission-%s.elf.sha256" % (NEW_VER, NEW_VER):
+            body = ("%s  Transmission-%s.elf\n" % ("0" * 64 if Catalog.bad_sha else NEW_SHA, NEW_VER)).encode()
+        elif path == "/download/%s/Transmission-%s.elf" % (NEW_VER, NEW_VER):
             body = NEW
-        elif path == "/download/0.4/Transmission-0.4.elf":
+        elif path == "/download/%s/Transmission-%s.elf" % (CUR, CUR):
             body = OLD
         else:
             self.send_error(404); return
@@ -107,21 +111,21 @@ def state_is(name):
     return lambda: status().get("state") == name
 
 
-def prepare(root, meta, loader_port, latest="0.5"):
-    """The stand: the files of 0.4 where PLDMGR keeps them, the local GitHub and PLDMGR, the loader, the manager."""
+def prepare(root, meta, loader_port, latest=None):
+    """The stand: the files of the running version where PLDMGR keeps them, the local GitHub and PLDMGR, the loader, the manager."""
     shutil.rmtree("/data/pldmgr", ignore_errors=True)
-    path = os.path.join(root, "Transmission-0.4.elf")
+    path = os.path.join(root, "Transmission-%s.elf" % CUR)
     put(path, OLD)
     if meta is None:
         sidecar = path + ".json"
         with open(sidecar, "w", encoding="utf-8") as f:
-            json.dump({"name": "Transmission", "filename": os.path.basename(path), "version": "0.4",
+            json.dump({"name": "Transmission", "filename": os.path.basename(path), "version": CUR,
                        "checksum": OLD_SHA, "install_source": "web_upload", "url": "", "source": "",
                        "source_direct": "", "description": "", "last_update": "", "category": "",
                        "downloaded_at": "", "install_source_detail": "", "source_name": ""}, f)
         autoload = os.path.join("/data/pldmgr", "autoload.txt")
         os.makedirs("/data/pldmgr", exist_ok=True)
-        open(autoload, "w").write("Transmission-0.4.elf\n")
+        open(autoload, "w").write("Transmission-%s.elf\n" % CUR)
     else:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(os.path.join(os.path.dirname(path), "meta.json"), "w", encoding="utf-8") as f:
@@ -130,7 +134,7 @@ def prepare(root, meta, loader_port, latest="0.5"):
 
     Catalog.history = [path]
     Catalog.bad_sha = False
-    Catalog.latest = latest
+    Catalog.latest = latest or NEW_VER
     Catalog.hits = {}
     Catalog.drop = {}
     Catalog.latest_status = 200
@@ -167,26 +171,26 @@ def run_case(root, meta, loader_port):
         r = wait(state_is("available"), 15, 0.5)
         harness.check("update: the release and the launched file are found", r, api("GET", "/api/update")[1])
         j = status()
-        ok = j.get("latest") == "0.5" and j.get("changelog", "").endswith("/tag/0.5")
-        harness.check("update: status has 0.5 and a changelog URL", ok, j)
+        ok = j.get("latest") == NEW_VER and j.get("changelog", "").endswith("/tag/" + NEW_VER)
+        harness.check("update: status has the next version and a changelog URL", ok, j)
         harness.check("update: the finished check is remembered (time, result 'available') and the setting is on", j.get("last_result") == "available" and j.get("last_check", 0) > 0 and j.get("enabled") is True, j)
         if not ok:
             return
         c, t = api("POST", "/api/update", {"action": "download"})
         harness.check("update: download starts", c == 200 and json.loads(t)["ok"] is True, t)
         r = wait(state_is("ready"), 20, 0.5)
-        new_path = os.path.join(ctx["dir"], "Transmission-0.5.elf")
+        new_path = os.path.join(ctx["dir"], "Transmission-%s.elf" % NEW_VER)
         harness.check("update: the new file is in place and the old one is gone", r and os.path.exists(new_path) and sha(new_path) == NEW_SHA and not os.path.exists(path),
                       api("GET", "/api/update")[1])
         harness.check("update: the folder keeps its name and nothing else is left in it (no .part)", os.path.isdir(ctx["dir"]) and not [f for f in os.listdir(ctx["dir"]) if f.endswith(".part")], os.listdir(ctx["dir"]))
         if meta is None:
             sc = json.load(open(new_path + ".json", encoding="utf-8"))
-            harness.check("update: the 0.5.2 sidecar is complete", sc.get("version") == "0.5" and sc.get("checksum") == NEW_SHA and sc.get("category") == "Networking & Servers" and sc.get("filename") == "Transmission-0.5.elf", sc)
+            harness.check("update: the 0.5.2 sidecar is complete", sc.get("version") == NEW_VER and sc.get("checksum") == NEW_SHA and sc.get("category") == "Networking & Servers" and sc.get("filename") == "Transmission-%s.elf" % NEW_VER, sc)
             harness.check("update: the old sidecar is gone", not os.path.exists(path + ".json"), os.listdir(ctx["dir"]))
-            harness.check("update: autoload uses the new file name", "Transmission-0.5.elf" in open("/data/pldmgr/autoload.txt").read(), open("/data/pldmgr/autoload.txt").read())
+            harness.check("update: autoload uses the new file name", "Transmission-%s.elf" % NEW_VER in open("/data/pldmgr/autoload.txt").read(), open("/data/pldmgr/autoload.txt").read())
         else:
             m = json.load(open(os.path.join(ctx["dir"], "meta.json"), encoding="utf-8"))
-            harness.check("update: the 0.6 meta points at the new file", m.get("filename") == "Transmission-0.5.elf" and m.get("version") == "0.5" and m.get("checksum") == NEW_SHA and m.get("kind") == "local", m)
+            harness.check("update: the 0.6 meta points at the new file", m.get("filename") == "Transmission-%s.elf" % NEW_VER and m.get("version") == NEW_VER and m.get("checksum") == NEW_SHA and m.get("kind") == "local", m)
         c, t = api("POST", "/api/update", {"action": "check"})
         harness.check("update: a check is refused while the installed update waits for the restart", c == 200 and json.loads(t)["ok"] is False and state_is("ready")(), t)
 
@@ -220,7 +224,7 @@ def run_bad_sha(root, loader_port):
         r = wait(state_is("error"), 20, 0.5)
         j = status()
         harness.check("update (wrong SHA-256): the download ends in an error that names the SHA-256", c == 200 and r and "SHA-256" in j.get("error", ""), j)
-        harness.check("update (wrong SHA-256): the old file and its sidecar are untouched, no new file, no .part", os.path.exists(path) and sha(path) == OLD_SHA and not os.path.exists(os.path.join(ctx["dir"], "Transmission-0.5.elf"))
+        harness.check("update (wrong SHA-256): the old file and its sidecar are untouched, no new file, no .part", os.path.exists(path) and sha(path) == OLD_SHA and not os.path.exists(os.path.join(ctx["dir"], "Transmission-%s.elf" % NEW_VER))
                       and not [f for f in os.listdir(ctx["dir"]) if f.endswith(".part")] and os.path.exists(path + ".json"), os.listdir(ctx["dir"]))
         c, t = api("POST", "/api/update", {"action": "restart"})
         harness.check("update (wrong SHA-256): Restart is refused and the loader got nothing", json.loads(t)["ok"] is False and ctx["loader"].data == b"" and ctx["mgr"].poll() is None, t)
@@ -230,7 +234,7 @@ def run_bad_sha(root, loader_port):
         harness.check("update (retry): it finds the release again", wait(state_is("available"), 15, 0.5), api("GET", "/api/update")[1])
         api("POST", "/api/update", {"action": "download"})
         r = wait(state_is("ready"), 20, 0.5)
-        new_path = os.path.join(ctx["dir"], "Transmission-0.5.elf")
+        new_path = os.path.join(ctx["dir"], "Transmission-%s.elf" % NEW_VER)
         harness.check("update (retry): the second download installs the file", r and os.path.exists(new_path) and sha(new_path) == NEW_SHA and not os.path.exists(path), api("GET", "/api/update")[1])
     finally:
         finish(ctx)
@@ -238,7 +242,7 @@ def run_bad_sha(root, loader_port):
 
 def run_no_update(root, loader_port):
     """Nothing newer on GitHub: one request, and the next page loads do not ask GitHub again (once a day)."""
-    ctx = prepare(root, None, loader_port, latest="0.4")
+    ctx = prepare(root, None, loader_port, latest=CUR)
     try:
         status()
         r = wait(lambda: status().get("state") == "idle" and Catalog.hits.get("/latest", 0) >= 1, 10, 0.3)
@@ -256,7 +260,7 @@ def run_no_update(root, loader_port):
 def run_retries(root, loader_port):
     """A request of the check that gets no answer at all (a slow DNS, a dropped connection) is made up to 3 times with a pause (here 2 s, the console: 60 s); an HTTP answer is final."""
     os.environ["PS5TM_UPDATER_RETRY_PAUSE"] = "2"
-    sha_path = "/download/0.4/Transmission-0.4.elf.sha256"
+    sha_path = "/download/%s/Transmission-%s.elf.sha256" % (CUR, CUR)
     ctx = prepare(root, None, loader_port)
     try:
         Catalog.drop = {"/latest": 2}
@@ -305,7 +309,7 @@ def run_retries(root, loader_port):
 
 def run_setting(root, loader_port):
     """The setting 'Check for updates automatically', the saved time of the last check, and the once-a-day limit across a restart."""
-    ctx = prepare(root, None, loader_port, latest="0.4")
+    ctx = prepare(root, None, loader_port, latest=CUR)
     cfg, state_file = "/data/Transmission/config.cfg", "/data/Transmission/update_state.txt"
     up = lambda: wait(lambda: api("GET", "/api/state")[0] == 200, 40, 0.3)
     try:
