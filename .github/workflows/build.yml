@@ -9,12 +9,16 @@ on:
       - '**/*.md'
       - 'docs/**'
       - 'LICENSE'
+      - 'payloads.json'
+      - 'icons.json'
   pull_request:
     paths-ignore:
       - '*.md'
       - '**/*.md'
       - 'docs/**'
       - 'LICENSE'
+      - 'payloads.json'
+      - 'icons.json'
   workflow_dispatch:
 
 permissions:

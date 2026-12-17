@@ -1,0 +1,21 @@
+{
+  "name": "Transmission for PS5",
+  "icons_url": "icons.json",
+  "payloads": [
+    {
+      "id": "transmission-ps5",
+      "name": "Transmission",
+      "filename": "Transmission-0.4.elf",
+      "url": "https://github.com/freefelt/Transmission-PS5/releases/download/0.4/Transmission-0.4.elf",
+      "description": "An unofficial, open-source torrent client for the PS5 homebrew scene. Transmission 4.1.4 as one payload file. Download torrents straight to your console.",
+      "version": "0.4",
+      "last_update": "2026-11-11",
+      "category": "Networking & Servers",
+      "checksum": "bce3465e22c72e8d849f3a5973e88433b01d4391a65b0b30a76d5c7c5c0dfa51",
+      "author": "freefelt",
+      "details_url": "https://raw.githubusercontent.com/freefelt/Transmission-PS5/main/README.md",
+      "source": "https://github.com/freefelt/Transmission-PS5/releases",
+      "icon_key": "transmission-ps5"
+    }
+  ]
+}
