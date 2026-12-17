@@ -5,6 +5,14 @@ the heading of every version is `## [<version>]` (no date: the date of a release
 becomes the notes of the GitHub release (see `docs/releasing.md`). A release only needs `VERSION` to be raised and the section to be written.
 Every bullet is ONE line (no wrapped lines). `VERSION` is raised only after the current version has been tagged: until then new changes go into the section of that version.
 
+## [0.5]
+
+### Changes
+- Peers: a country flag is shown in front of the peer address (offline table, nothing asked on the network).
+
+### Install
+[How to install](https://github.com/freefelt/Transmission-PS5#-install)
+
 ## [0.4]
 
 ### Changes
