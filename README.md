@@ -29,7 +29,7 @@
 
 ## ✨ What you get
 
-- **The Transmission web page** on port 9091, made to look good in the PS5 browser: dark and light themes, a panel with free space on your disks, tiles for choosing a folder.
+- **The Transmission web page** on port 9091, made to look good in the PS5 browser: dark and light themes, a panel with free space on your disks, tiles for choosing a folder, a country flag in front of every peer address (offline table, nothing asked on the network).
 - **A settings page** on port 9092: the state of Transmission, a bell with notifications, and every setting in one place.
 - **Download folders you choose.** Torrents can only go to the folders you put on a list. A folder on a disk that is not plugged in is never used, so Transmission cannot fill the console's own memory by accident.
 - **Care for USB disks.** Disks formatted as exFAT or FAT32 can make a console hang on big torrents. A per-torrent "USB disk fix" prevents that, and the folder picker warns you. A USB disk can be unmounted from the page.
