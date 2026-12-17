@@ -58,6 +58,11 @@
 
 **What you need:** a PS5 that can already run payloads, and a phone or a computer in the **same home network** as the console.
 
+> **Install with PS5 Payload Manager (no PC needed).** If you use [PS5 Payload Manager](https://github.com/itsPLK/ps5-payload-manager), you can skip steps 1 to 3:
+> open its **Manage Sources** page (on a phone or a computer), choose **Add a New Source**, paste `https://raw.githubusercontent.com/freefelt/Transmission-PS5/main/payloads.json` and press **Add Source**.
+> Then install and launch **Transmission** from the list. The catalog is updated automatically with every release here, so Payload Manager shows new versions.
+> After that, continue from step 4.
+
 ### Step 1. Download the file
 
 👉 **[Open the latest release](https://github.com/freefelt/Transmission-PS5/releases/latest)**

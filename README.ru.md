@@ -58,6 +58,11 @@
 
 **Что нужно:** PS5, которая уже умеет запускать пейлоады, и телефон или компьютер в **той же домашней сети**, что и консоль.
 
+> **Установка через PS5 Payload Manager (без компьютера).** Если вы пользуетесь [PS5 Payload Manager](https://github.com/itsPLK/ps5-payload-manager), шаги 1–3 можно пропустить:
+> откройте его страницу **Manage Sources** (с телефона или компьютера), выберите **Add a New Source**, вставьте `https://raw.githubusercontent.com/freefelt/Transmission-PS5/main/payloads.json` и нажмите **Add Source**.
+> Затем установите и запустите **Transmission** из списка. Каталог обновляется автоматически с каждым релизом, поэтому Payload Manager показывает новые версии.
+> После этого продолжайте с шага 4.
+
 ### Шаг 1. Скачайте файл
 
 👉 **[Открыть последний релиз](https://github.com/freefelt/Transmission-PS5/releases/latest)**
